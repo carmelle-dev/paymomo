@@ -1,8 +1,10 @@
+export { createClient, type PaymomoClient, type PaymomoClientOptions } from './core/client';
 export {
   AuthenticationError,
   type ErrorCode,
   InvalidAmountError,
   InvalidPhoneError,
+  InvalidRequestError,
   InvalidSignatureError,
   PaymomoError,
   ProviderUnavailableError,

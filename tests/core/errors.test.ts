@@ -3,6 +3,7 @@ import {
   AuthenticationError,
   InvalidAmountError,
   InvalidPhoneError,
+  InvalidRequestError,
   InvalidSignatureError,
   PaymomoError,
   ProviderUnavailableError,
@@ -13,6 +14,7 @@ describe('errors', () => {
   it.each([
     [InvalidAmountError, 'InvalidAmountError', 'invalid_amount'],
     [InvalidPhoneError, 'InvalidPhoneError', 'invalid_phone'],
+    [InvalidRequestError, 'InvalidRequestError', 'invalid_request'],
     [AuthenticationError, 'AuthenticationError', 'authentication_failed'],
     [InvalidSignatureError, 'InvalidSignatureError', 'invalid_signature'],
     [ProviderUnavailableError, 'ProviderUnavailableError', 'provider_unavailable'],
