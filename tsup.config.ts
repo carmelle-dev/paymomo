@@ -9,6 +9,8 @@ export default defineConfig({
   format: ['esm', 'cjs'],
   target: 'node22',
   dts: true,
+  // One shared copy of the error classes, so `instanceof` works across entry points.
+  splitting: true,
   sourcemap: true,
   clean: true,
 });
