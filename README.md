@@ -7,12 +7,12 @@ Built for developers in West Africa, starting with Benin.
 
 ## Status
 
-| Feature | MTN MoMo | FedaPay |
-| --- | --- | --- |
-| Authentication | Planned |
-| Collect a payment | Planned | Planned |
-| Transaction status | Planned | Planned |
-| Webhooks | Planned | Planned |
+| Feature            | MTN MoMo | FedaPay |
+| ------------------ | -------- | ------- |
+| Authentication     | Done     | Planned |
+| Collect a payment  | Planned  | Planned |
+| Transaction status | Planned  | Planned |
+| Webhooks           | Planned  | Planned |
 
 Already in place: `createClient()`, input validation, typed errors and an HTTP layer with timeouts.
 
@@ -64,14 +64,14 @@ const { apiUser, apiKey } = await createSandboxCredentials({
 
 Every error extends `PaymomoError` and has a stable `code`.
 
-| Error | `code` |
-| --- | --- |
-| `InvalidAmountError` | `invalid_amount` |
-| `InvalidPhoneError` | `invalid_phone` |
-| `InvalidRequestError` | `invalid_request` |
-| `AuthenticationError` | `authentication_failed` |
-| `InvalidSignatureError` | `invalid_signature` |
-| `ProviderUnavailableError` | `provider_unavailable` |
+| Error                      | `code`                  |
+| -------------------------- | ----------------------- |
+| `InvalidAmountError`       | `invalid_amount`        |
+| `InvalidPhoneError`        | `invalid_phone`         |
+| `InvalidRequestError`      | `invalid_request`       |
+| `AuthenticationError`      | `authentication_failed` |
+| `InvalidSignatureError`    | `invalid_signature`     |
+| `ProviderUnavailableError` | `provider_unavailable`  |
 | `TransactionNotFoundError` | `transaction_not_found` |
 
 ## Contributing
