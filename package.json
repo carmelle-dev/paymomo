@@ -76,7 +76,10 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish"
   },
   "devEngines": {
     "packageManager": {
@@ -88,6 +91,7 @@
   "packageManager": "pnpm@12.26.0",
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@changesets/cli": "^3.1.0",
     "@types/node": "^22.20.7",
     "msw": "^3.0.9",
     "tsup": "^9.0.0",

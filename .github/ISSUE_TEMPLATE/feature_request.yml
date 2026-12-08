@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a feature or a new provider
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: input
+    id: docs
+    attributes:
+      label: Provider documentation (for a new provider)
+      placeholder: https://…
