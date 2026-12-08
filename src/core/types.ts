@@ -31,8 +31,8 @@ export interface Transaction {
   failureReason?: FailureReason;
   /** Absent while the transaction is pending. */
   providerTransactionId?: string;
-  /** ISO 8601. */
-  createdAt: string;
+  /** ISO 8601. Absent when the provider does not return it (MTN status checks). */
+  createdAt?: string;
   /** Raw provider response. */
   raw: unknown;
 }
