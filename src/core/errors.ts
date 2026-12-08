@@ -1,6 +1,7 @@
 export type ErrorCode =
   | 'invalid_amount'
   | 'invalid_phone'
+  | 'invalid_request'
   | 'authentication_failed'
   | 'invalid_signature'
   | 'provider_unavailable'
@@ -29,6 +30,16 @@ export class InvalidPhoneError extends PaymomoError {
   readonly code = 'invalid_phone';
 
   constructor(message = 'Invalid phone number', options?: ErrorOptions) {
+    super(message, options);
+  }
+}
+
+/** A request that is incomplete, or that the provider refuses (e.g. a reference already used). */
+export class InvalidRequestError extends PaymomoError {
+  override readonly name = 'InvalidRequestError';
+  readonly code = 'invalid_request';
+
+  constructor(message = 'Invalid request', options?: ErrorOptions) {
     super(message, options);
   }
 }
