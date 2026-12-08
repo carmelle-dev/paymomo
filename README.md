@@ -3,22 +3,21 @@
 One TypeScript API to collect Mobile Money payments, whatever the provider.
 Built for developers in West Africa, starting with Benin.
 
-> **Work in progress.** paymomo is not published yet and cannot process payments so far.
+> **Work in progress.** paymomo is not published yet. MTN payments are only tested against a
+> mocked API, and webhooks are missing.
 
 ## Status
 
 | Feature            | MTN MoMo | FedaPay |
 | ------------------ | -------- | ------- |
 | Authentication     | Done     | Planned |
-| Collect a payment  | Planned  | Planned |
-| Transaction status | Planned  | Planned |
+| Collect a payment  | Done     | Planned |
+| Transaction status | Done     | Planned |
 | Webhooks           | Planned  | Planned |
 
 Already in place: `createClient()`, input validation, typed errors and an HTTP layer with timeouts.
 
-## Planned API
-
-This is the target for v1. **It does not work yet.** Switching providers changes one line.
+## Usage (MTN MoMo)
 
 ```ts
 import { createClient } from 'paymomo';
@@ -39,7 +38,12 @@ const tx = await momo.collect({
 const latest = await momo.getStatus(tx.id);
 ```
 
-## Available today: MTN sandbox credentials
+- **Sandbox currency:** the MTN sandbox only accepts EUR, so there XOF and XAF amounts are
+  sent, and returned, as EUR.
+- **Production:** also pass `targetEnvironment`, the value MTN gives you for your country.
+- **Retries:** calling `collect()` again with the same `reference` does not charge twice.
+
+### Sandbox credentials
 
 With the subscription key of the MTN **Collection** product:
 
