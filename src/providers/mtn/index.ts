@@ -137,8 +137,25 @@ export function mtn(config: MtnConfig): PaymentProvider {
 
     getStatus,
 
-    async parseWebhook() {
-      throw new InvalidRequestError('mtn: webhooks are not supported yet');
+    async parseWebhook(request) {
+      const payload = parsePayload(request.body);
+      const { externalId } = payload;
+      if (typeof externalId !== 'string' || externalId === '') {
+        throw new InvalidRequestError('MTN callback without externalId');
+      }
+
+      // MTN callbacks carry the merchant reference only, not the MTN id: derive it again.
+      // Rule 3: MTN does not sign callbacks, so nothing in the body is trusted. The status
+      // comes from the API; a forged callback can only trigger a harmless status check.
+      const transaction = await getStatus(toReferenceId(config.apiUser, externalId));
+
+      return {
+        type: 'transaction.updated',
+        provider: 'mtn',
+        signatureVerified: false,
+        transaction,
+        raw: payload,
+      };
     },
   };
 }
@@ -152,6 +169,19 @@ function toReferenceId(apiUser: string, reference: string): string {
   // Formatted as a version 4 UUID, the only kind MTN accepts.
   const variant = ((Number.parseInt(hex.charAt(16), 16) & 0x3) | 0x8).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function parsePayload(body: string | Uint8Array): Record<string, unknown> {
+  try {
+    const text = typeof body === 'string' ? body : new TextDecoder().decode(body);
+    const payload: unknown = JSON.parse(text);
+    if (typeof payload === 'object' && payload !== null && !Array.isArray(payload)) {
+      return payload as Record<string, unknown>;
+    }
+  } catch {
+    // Reported below, without quoting the body: it holds a phone number.
+  }
+  throw new InvalidRequestError('MTN callback body is not a JSON object');
 }
 
 function toTransaction(id: string, body: unknown): Transaction {
