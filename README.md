@@ -3,8 +3,8 @@
 One TypeScript API to collect Mobile Money payments, whatever the provider.
 Built for developers in West Africa, starting with Benin.
 
-> **Work in progress.** paymomo is not published yet. MTN payments are only tested against a
-> mocked API, and webhooks are missing.
+> **Work in progress.** paymomo is not published yet. MTN is only tested against a mocked API,
+> and FedaPay is missing.
 
 ## Status
 
@@ -13,7 +13,7 @@ Built for developers in West Africa, starting with Benin.
 | Authentication     | Done     | Planned |
 | Collect a payment  | Done     | Planned |
 | Transaction status | Done     | Planned |
-| Webhooks           | Planned  | Planned |
+| Webhooks           | Done     | Planned |
 
 Already in place: `createClient()`, input validation, typed errors and an HTTP layer with timeouts.
 
@@ -41,7 +41,28 @@ const latest = await momo.getStatus(tx.id);
 - **Sandbox currency:** the MTN sandbox only accepts EUR, so there XOF and XAF amounts are
   sent, and returned, as EUR.
 - **Production:** also pass `targetEnvironment`, the value MTN gives you for your country.
+- **Webhooks:** see below.
 - **Retries:** calling `collect()` again with the same `reference` does not charge twice.
+
+### Webhooks
+
+`parseWebhook()` needs the **raw** request body: parsed JSON is rejected. With Express:
+
+```ts
+app.all('/webhooks/momo', express.raw({ type: '*/*' }), async (req, res) => {
+  const event = await momo.parseWebhook({ body: req.body, headers: req.headers });
+  if (event.transaction.status === 'successful') {
+    // fulfil the order event.transaction.reference
+  }
+  res.sendStatus(200);
+});
+```
+
+- MTN does not sign its callbacks (`event.signatureVerified` is `false`). paymomo never trusts
+  the body: it reads the status again from the MTN API.
+- MTN sends a callback once, without retrying: also poll with `getStatus()` for pending payments.
+- The callback domain must be the one declared as `callbackHost` when the API user was created.
+- MTN may use POST or PUT, hence `app.all` above.
 
 ### Sandbox credentials
 
