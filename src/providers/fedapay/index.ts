@@ -47,11 +47,12 @@ type Json = Record<string, unknown>;
  * Pass `operator` to `collect()`: it defaults to `'mtn'`.
  */
 export function fedapay(config: FedapayConfig): PaymentProvider {
-  if (!Object.hasOwn(BASE_URLS, config.env)) {
+  if (!Object.hasOwn(BASE_URLS, config?.env)) {
     throw new InvalidRequestError("env must be 'sandbox' or 'production'");
   }
   if (!config.secretKey) throw new InvalidRequestError('fedapay: secretKey is required');
-  const baseUrl = config.baseUrl ?? BASE_URLS[config.env];
+  const baseUrl = config.baseUrl || BASE_URLS[config.env];
+  const inFlight = new Map<string, Promise<Transaction>>();
 
   async function call(method: 'GET' | 'POST', path: string, json?: unknown) {
     return httpRequest({
@@ -84,6 +85,61 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
     return status === 200 ? unwrap(body) : undefined;
   }
 
+  async function startPayment(input: CollectInput): Promise<Transaction> {
+    const country = getCountry(input.phone);
+    const mode =
+      config.env === 'sandbox'
+        ? 'momo_test'
+        : country
+          ? MODES[country]?.[input.operator ?? 'mtn']
+          : undefined;
+    if (!country || !mode) {
+      throw new InvalidRequestError(
+        `fedapay: no ${input.operator ?? 'mtn'} payment for this phone number's country`,
+      );
+    }
+    const phoneNumber = { number: input.phone, country: country.toLowerCase() };
+
+    const created = await createTransaction(input, phoneNumber);
+    const { id } = created;
+
+    // FedaPay sets `mode` once a payment request has been accepted. Sending a second one for
+    // the same transaction could charge the customer twice.
+    if (created.status === 'pending' && created.raw.mode == null) {
+      const tokenResponse = await call('POST', `transactions/${id}/token`);
+      const { token } = (tokenResponse.body ?? {}) as Json;
+      if (tokenResponse.status >= 300) {
+        throw new InvalidRequestError(
+          `FedaPay refused the payment token (HTTP ${tokenResponse.status})`,
+        );
+      }
+      if (typeof token !== 'string') {
+        throw new ProviderUnavailableError('FedaPay returned no payment token');
+      }
+
+      // The sandbox refuses the operator modes: it only has a test mode.
+      const sent = await call('POST', mode, {
+        token,
+        phone_number: phoneNumber,
+      });
+      if (sent.status >= 300) {
+        throw new InvalidRequestError(`FedaPay refused to start the payment (HTTP ${sent.status})`);
+      }
+    }
+
+    return {
+      id: String(id),
+      reference: input.reference,
+      provider: 'fedapay',
+      status: 'pending',
+      amount: input.amount,
+      currency: 'XOF',
+      phone: input.phone,
+      ...(typeof created.raw.created_at === 'string' ? { createdAt: created.raw.created_at } : {}),
+      raw: created.raw,
+    };
+  }
+
   return {
     name: 'fedapay',
     capabilities: {
@@ -93,58 +149,15 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
       refund: false,
     },
 
-    async collect(input) {
-      const country = getCountry(input.phone);
-      const mode =
-        config.env === 'sandbox'
-          ? 'momo_test'
-          : country
-            ? MODES[country]?.[input.operator ?? 'mtn']
-            : undefined;
-      if (!country || !mode) {
-        throw new InvalidRequestError(
-          `fedapay: no ${input.operator ?? 'mtn'} payment for this phone number's country`,
-        );
+    collect(input) {
+      // Simultaneous identical calls (double click) share one payment request.
+      const key = JSON.stringify([input.reference, input.amount, input.phone, input.operator]);
+      let pending = inFlight.get(key);
+      if (!pending) {
+        pending = startPayment(input).finally(() => inFlight.delete(key));
+        inFlight.set(key, pending);
       }
-      const phoneNumber = { number: input.phone, country: country.toLowerCase() };
-
-      const created = await createTransaction(input, phoneNumber);
-      const { id } = created;
-
-      if (created.status === 'pending') {
-        const tokenResponse = await call('POST', `transactions/${id}/token`);
-        const { token } = (tokenResponse.body ?? {}) as Json;
-        if (tokenResponse.status >= 300 || typeof token !== 'string') {
-          throw new InvalidRequestError(
-            `FedaPay refused the payment token (HTTP ${tokenResponse.status})`,
-          );
-        }
-
-        // The sandbox refuses the operator modes: it only has a test mode.
-        const sent = await call('POST', mode, {
-          token,
-          phone_number: phoneNumber,
-        });
-        if (sent.status >= 300) {
-          throw new InvalidRequestError(
-            `FedaPay refused to start the payment (HTTP ${sent.status})`,
-          );
-        }
-      }
-
-      return {
-        id: String(id),
-        reference: input.reference,
-        provider: 'fedapay',
-        status: 'pending',
-        amount: input.amount,
-        currency: 'XOF',
-        phone: input.phone,
-        ...(typeof created.raw.created_at === 'string'
-          ? { createdAt: created.raw.created_at }
-          : {}),
-        raw: created.raw,
-      };
+      return pending;
     },
 
     getStatus,
@@ -189,23 +202,22 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
       custom_metadata: { phone: input.phone },
     });
 
-    let raw: Json | undefined;
-    if (status === 200 || status === 201) {
-      raw = unwrap(body);
-    } else {
-      const existing = await findByReference(input.reference);
-      if (existing) {
-        const metadata = (existing.custom_metadata ?? {}) as Json;
-        if (existing.amount !== input.amount || metadata.phone !== input.phone) {
-          throw new InvalidRequestError('This reference was already used for another payment');
-        }
-        raw = existing;
-      }
-    }
-
+    const created = status === 200 || status === 201;
+    const raw = created ? unwrap(body) : await findByReference(input.reference);
     const id = raw?.id;
+
     if (!raw || (typeof id !== 'number' && typeof id !== 'string')) {
+      // After a success status the transaction probably exists: this is not a refusal.
+      if (created || raw) {
+        throw new ProviderUnavailableError('FedaPay returned an unreadable transaction');
+      }
       throw new InvalidRequestError(`FedaPay refused to create the transaction (HTTP ${status})`);
+    }
+    if (!created) {
+      const metadata = (raw.custom_metadata ?? {}) as Json;
+      if (raw.amount !== input.amount || metadata.phone !== input.phone) {
+        throw new InvalidRequestError('This reference was already used for another payment');
+      }
     }
     return { id, status: raw.status ?? 'pending', raw };
   }
@@ -249,7 +261,7 @@ function toTransaction(data: Json): Transaction {
   const amount = data.amount;
   const metadata = (data.custom_metadata ?? {}) as Json;
 
-  if (!mapped || typeof amount !== 'number' || !Number.isSafeInteger(amount)) {
+  if (!mapped || typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0) {
     throw new ProviderUnavailableError('FedaPay returned an unexpected transaction');
   }
   // Without these, the transaction was not created with paymomo.

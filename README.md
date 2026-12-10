@@ -147,6 +147,8 @@ details. Do not log it.
 - The MTN sandbox only accepts EUR: XOF and XAF amounts are sent, and returned, as EUR.
 - In production, also pass `targetEnvironment`, the value MTN gives you for your country.
   MTN hosts vary: `baseUrl` overrides the default one.
+- Transaction ids are derived from your `reference` and `apiUser`. Before changing `apiUser`, set
+  `referenceNamespace` to the old value, or old references could be charged again.
 - Pass `callbackUrl` to `collect()`. Its domain must be the `callbackHost` of your API user.
 - MTN does not sign callbacks (`event.signatureVerified` is `false`) and may use POST or PUT.
 - MTN sends a callback once, without retrying: also poll pending payments with `getStatus()`.

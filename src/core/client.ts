@@ -28,16 +28,25 @@ export interface PaymomoClient {
 }
 
 /** Validates inputs, then delegates to the provider. Stores nothing. */
-export function createClient({ provider }: PaymomoClientOptions): PaymomoClient {
+export function createClient(options: PaymomoClientOptions): PaymomoClient {
+  const provider = options?.provider;
+  if (!provider) throw new InvalidRequestError('createClient: a provider is required');
+
   return {
     async collect(input) {
+      if (!isObject(input)) throw new InvalidRequestError('collect() needs a payment object');
       const { amount, currency, reference } = input;
       assertValidAmount(amount);
       assertValidCurrency(currency);
       if (!provider.capabilities.currencies.includes(currency)) {
         throw new InvalidAmountError(`${provider.name} does not support ${currency}`);
       }
-      if (typeof reference !== 'string' || reference.trim() === '') {
+      // A lone surrogate (an emoji cut in half) cannot be put in a URL.
+      if (
+        typeof reference !== 'string' ||
+        reference.trim() === '' ||
+        /\p{Surrogate}/u.test(reference)
+      ) {
         throw new InvalidRequestError('A unique reference is required');
       }
       if (
@@ -65,6 +74,9 @@ export function createClient({ provider }: PaymomoClientOptions): PaymomoClient 
     },
 
     async parseWebhook(request) {
+      if (!isObject(request) || !isObject(request.headers)) {
+        throw new InvalidRequestError('parseWebhook() needs the body and the headers');
+      }
       // Rule 11: a body already parsed as JSON cannot be verified.
       if (typeof request.body !== 'string' && !(request.body instanceof Uint8Array)) {
         throw new InvalidSignatureError('Pass the raw request body, not parsed JSON');
@@ -72,4 +84,8 @@ export function createClient({ provider }: PaymomoClientOptions): PaymomoClient 
       return provider.parseWebhook(request);
     },
   };
+}
+
+function isObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
 }

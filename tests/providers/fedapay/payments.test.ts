@@ -238,6 +238,47 @@ describe('collect', () => {
   });
 });
 
+// One transaction must never get two payment requests.
+describe('retries', () => {
+  const lookup = (transaction: object) =>
+    http.get(`${api}/transactions/merchant/CMD-1042`, () =>
+      HttpResponse.json({ 'v1/transaction': transaction }),
+    );
+  const duplicate = () => HttpResponse.json({}, { status: 422 });
+
+  it('does not send a payment request again once one was accepted', async () => {
+    const calls = mockCollect({ create: duplicate });
+    server.use(lookup({ ...stored, mode: 'momo_test' }));
+
+    await expect(client.collect(input)).resolves.toMatchObject({ id: '77', status: 'pending' });
+    expect(calls.map((call) => call.path)).toEqual(['create']);
+  });
+
+  it('shares one request between simultaneous identical calls', async () => {
+    const calls = mockCollect();
+
+    const [first, second] = await Promise.all([client.collect(input), client.collect(input)]);
+
+    expect(second).toEqual(first);
+    expect(calls.map((call) => call.path)).toEqual(['create', 'token', 'send:momo_test']);
+  });
+
+  it.each([
+    ['HTML', () => new HttpResponse('<html></html>', { status: 201 })],
+    ['an empty object', () => HttpResponse.json({}, { status: 201 })],
+  ])('does not report %s after a success status as a refusal', async (_label, create) => {
+    mockCollect({ create });
+
+    await expect(client.collect(input)).rejects.toBeInstanceOf(ProviderUnavailableError);
+  });
+
+  it('rejects a zero amount', async () => {
+    mockGet({ ...stored, amount: 0 });
+
+    await expect(client.getStatus('77')).rejects.toBeInstanceOf(ProviderUnavailableError);
+  });
+});
+
 describe('getStatus', () => {
   it.each([
     ['wrapped', { 'v1/transaction': stored }],

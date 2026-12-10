@@ -25,6 +25,12 @@ XOF only.
 `operator` defaults to `'mtn'`, so pass `'moov'` for Moov customers and `'celtiis'` for Celtiis
 customers.
 
+## Retries
+
+Calling `collect()` again with the same `reference` reuses the transaction. If a payment request
+was already accepted, no new one is sent. Two simultaneous calls from different servers are not
+covered: disable the pay button and avoid parallel retries.
+
 ## Webhooks
 
 Add an endpoint in the FedaPay dashboard, subscribe to the `transaction.*` events only and

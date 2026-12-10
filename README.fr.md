@@ -151,6 +151,9 @@ et, avec FedaPay, les informations de votre compte. Ne l'écrivez pas dans les l
   en EUR.
 - En production, passez aussi `targetEnvironment`, la valeur que MTN vous donne pour votre
   pays. Les adresses MTN varient : `baseUrl` remplace celle par défaut.
+- Les identifiants de transaction sont calculés à partir de votre `reference` et de `apiUser`.
+  Avant de changer `apiUser`, mettez l'ancienne valeur dans `referenceNamespace`, sinon
+  d'anciennes références pourraient être débitées à nouveau.
 - Passez `callbackUrl` à `collect()`. Son domaine doit être le `callbackHost` de votre
   utilisateur d'API.
 - MTN ne signe pas ses callbacks (`event.signatureVerified` vaut `false`) et peut utiliser
