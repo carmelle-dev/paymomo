@@ -3,8 +3,8 @@
 One TypeScript API to collect Mobile Money payments, whatever the provider.
 Built for developers in West Africa, starting with Benin.
 
-> **Work in progress.** paymomo is not published yet. MTN and FedaPay are only tested against
-> mocked APIs, and FedaPay webhooks are missing.
+> **Work in progress.** paymomo is not published yet. FedaPay payments are tested in its
+> sandbox, MTN only against a mocked API, and FedaPay webhooks are missing.
 
 ## Status
 
@@ -62,6 +62,8 @@ const momo = createClient({
   money payment directly. Supported so far: MTN and Moov in Benin, MTN in Côte d'Ivoire,
   Moov in Togo (XOF only).
 - FedaPay webhooks are set in your FedaPay dashboard, not through `callbackUrl`.
+- **Sandbox:** the payment is simulated. `0164000001` and `0166000001` succeed, other numbers
+  fail. The operator modes are not verified in production yet.
 - A `refunded` transaction is not supported yet (refunds come with v1.1).
 
 ### Webhooks

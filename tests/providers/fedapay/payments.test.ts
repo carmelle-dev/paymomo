@@ -60,7 +60,7 @@ function mockCollect(overrides: { create?: () => Response; send?: number } = {})
       await record(request, 'token');
       return HttpResponse.json({ token: 'tok', url: 'https://pay.test' });
     }),
-    http.post(`${api}/transactions/:mode`, async ({ request, params }) => {
+    http.post(`${api}/:mode`, async ({ request, params }) => {
       await record(request, `send:${params.mode}`);
       return HttpResponse.json([{ status: 'sent' }], { status: overrides.send ?? 200 });
     }),
@@ -93,7 +93,7 @@ describe('collect', () => {
       callbackUrl: 'https://example.com/back',
     });
 
-    expect(calls.map((call) => call.path)).toEqual(['create', 'token', 'send:mtn_open']);
+    expect(calls.map((call) => call.path)).toEqual(['create', 'token', 'send:momo_test']);
     expect(calls.every((call) => call.auth === 'Bearer sk_sandbox_secret')).toBe(true);
     expect(calls[0]?.body).toEqual({
       description: 'Order 1042',
@@ -121,17 +121,32 @@ describe('collect', () => {
   });
 
   it.each([
+    ['mtn', '+2290197000000', 'send:mtn_open'],
     ['moov', '+2290197000000', 'send:moov'],
     ['mtn', '+2250700000000', 'send:mtn_ci'],
     ['moov', '+22890000000', 'send:moov_tg'],
   ] as const)(
-    'uses the %s mode of the phone number country (%s)',
+    'uses the %s mode of the country of %s in production',
     async (operator, phone, step) => {
-      const calls = mockCollect();
+      const paths: string[] = [];
+      const live = 'https://api.fedapay.com/v1';
+      server.use(
+        http.post(`${live}/transactions`, () =>
+          HttpResponse.json({ 'v1/transaction': stored }, { status: 201 }),
+        ),
+        http.post(`${live}/transactions/:id/token`, () => HttpResponse.json({ token: 'tok' })),
+        http.post(`${live}/:mode`, ({ params }) => {
+          paths.push(`send:${params.mode}`);
+          return HttpResponse.json({});
+        }),
+      );
+      const production = createClient({
+        provider: fedapay({ secretKey: 'sk_live_secret', env: 'production' }),
+      });
 
-      await client.collect({ ...input, phone, operator }).catch(() => undefined);
+      await production.collect({ ...input, phone, operator });
 
-      expect(calls.at(-1)?.path).toBe(step);
+      expect(paths).toEqual([step]);
     },
   );
 
@@ -163,7 +178,7 @@ describe('collect', () => {
     );
 
     await expect(client.collect(input)).resolves.toMatchObject({ id: '77', status: 'pending' });
-    expect(calls.map((call) => call.path)).toEqual(['create', 'token', 'send:mtn_open']);
+    expect(calls.map((call) => call.path)).toEqual(['create', 'token', 'send:momo_test']);
   });
 
   it('does not start a payment again for a transaction that is no longer pending', async () => {

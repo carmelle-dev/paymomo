@@ -114,7 +114,8 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
           );
         }
 
-        const sent = await call('POST', `transactions/${mode}`, {
+        // The sandbox refuses the operator modes: it only has a test mode.
+        const sent = await call('POST', config.env === 'sandbox' ? 'momo_test' : mode, {
           token,
           phone_number: phoneNumber,
         });
