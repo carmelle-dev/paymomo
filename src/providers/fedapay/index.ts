@@ -34,7 +34,7 @@ const BASE_URLS: Record<Environment, string> = {
 
 /** FedaPay payment `mode` for each country and operator, without redirection. */
 const MODES: Record<string, Partial<Record<Operator, string>>> = {
-  BJ: { mtn: 'mtn_open', moov: 'moov' },
+  BJ: { mtn: 'mtn_open', moov: 'moov', celtiis: 'sbin' },
   CI: { mtn: 'mtn_ci' },
   TG: { moov: 'moov_tg' },
 };

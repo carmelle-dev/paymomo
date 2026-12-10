@@ -131,6 +131,7 @@ describe('collect', () => {
   it.each([
     ['mtn', '+2290197000000', 'send:mtn_open'],
     ['moov', '+2290197000000', 'send:moov'],
+    ['celtiis', '+2290197000000', 'send:sbin'],
     ['mtn', '+2250700000000', 'send:mtn_ci'],
     ['moov', '+22890000000', 'send:moov_tg'],
   ] as const)(

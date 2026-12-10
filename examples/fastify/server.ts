@@ -3,7 +3,7 @@ import { httpStatus, momo, publicView } from './momo.ts';
 
 const app = Fastify();
 
-app.post<{ Body: { orderId: string; phone: string; operator?: 'mtn' | 'moov' } }>(
+app.post<{ Body: { orderId: string; phone: string; operator?: 'mtn' | 'moov' | 'celtiis' } }>(
   '/pay',
   async (request, reply) => {
     const { orderId, phone, operator } = request.body ?? {};

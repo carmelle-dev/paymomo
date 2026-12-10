@@ -121,8 +121,8 @@ details. Do not log it.
 
 ### FedaPay
 
-- Pass `operator: 'mtn' | 'moov'` to `collect()`. It defaults to `'mtn'`: Moov customers need
-  `'moov'`.
+- Pass `operator: 'mtn' | 'moov' | 'celtiis'` to `collect()`. It defaults to `'mtn'`: Moov
+  customers need `'moov'`, Celtiis customers `'celtiis'`.
 - The payment starts directly on the phone, without a checkout page.
 - Webhooks are set in the FedaPay dashboard, not through `callbackUrl`. Subscribe to
   transaction events only, and pass the endpoint secret:
