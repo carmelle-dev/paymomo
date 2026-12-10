@@ -3,16 +3,16 @@
 One TypeScript API to collect Mobile Money payments, whatever the provider.
 Built for developers in West Africa, starting with Benin.
 
-> **Work in progress.** paymomo is not published yet. MTN is only tested against a mocked API,
-> and FedaPay is missing.
+> **Work in progress.** paymomo is not published yet. MTN and FedaPay are only tested against
+> mocked APIs, and FedaPay webhooks are missing.
 
 ## Status
 
 | Feature            | MTN MoMo | FedaPay |
 | ------------------ | -------- | ------- |
-| Authentication     | Done     | Planned |
-| Collect a payment  | Done     | Planned |
-| Transaction status | Done     | Planned |
+| Authentication     | Done     | Done    |
+| Collect a payment  | Done     | Done    |
+| Transaction status | Done     | Done    |
 | Webhooks           | Done     | Planned |
 
 Already in place: `createClient()`, input validation, typed errors and an HTTP layer with timeouts.
@@ -43,6 +43,26 @@ const latest = await momo.getStatus(tx.id);
 - **Production:** also pass `targetEnvironment`, the value MTN gives you for your country.
 - **Webhooks:** see below.
 - **Retries:** calling `collect()` again with the same `reference` does not charge twice.
+
+### Switching to FedaPay
+
+Change the provider line, nothing else:
+
+```ts
+import { fedapay } from 'paymomo/fedapay';
+
+const momo = createClient({
+  provider: fedapay({ secretKey, env: 'sandbox' }),
+});
+```
+
+- FedaPay needs the customer's operator: `collect()` takes `operator: 'mtn' | 'moov'`
+  (`'mtn'` by default, ignored by `mtn()`). Moov customers need `operator: 'moov'`.
+- Payments are made without leaving your site: paymomo asks FedaPay to start the mobile
+  money payment directly. Supported so far: MTN and Moov in Benin, MTN in Côte d'Ivoire,
+  Moov in Togo (XOF only).
+- FedaPay webhooks are set in your FedaPay dashboard, not through `callbackUrl`.
+- A `refunded` transaction is not supported yet (refunds come with v1.1).
 
 ### Webhooks
 
