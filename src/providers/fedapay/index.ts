@@ -13,11 +13,12 @@ import type {
 } from '../../core/types';
 import { getCountry } from '../../utils/phone';
 import { mapStatus } from './mapping';
+import { verifySignature } from './signature';
 
 export interface FedapayConfig {
   /** Secret API key: `sk_sandbox_…` or `sk_live_…`. */
   secretKey: string;
-  /** Secret of your webhook endpoint (used by `parseWebhook()`). */
+  /** Secret of your webhook endpoint (`wh_…`), required by `parseWebhook()`. */
   webhookSecret?: string;
   env: Environment;
   /** Overrides the FedaPay host. */
@@ -143,8 +144,24 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
 
     getStatus,
 
-    async parseWebhook() {
-      throw new InvalidRequestError('fedapay: webhooks are not supported yet');
+    async parseWebhook(request) {
+      if (!config.webhookSecret) {
+        throw new InvalidRequestError('fedapay: webhookSecret is required to read webhooks');
+      }
+      // The signature is checked before anything in the body is read.
+      verifySignature(request, config.webhookSecret);
+
+      const payload = parsePayload(request.body);
+      // Rule 3: even signed, a webhook is not proof of payment: read the status from the API.
+      const transaction = await getStatus(transactionId(payload));
+
+      return {
+        type: 'transaction.updated',
+        provider: 'fedapay',
+        signatureVerified: true,
+        transaction,
+        raw: payload,
+      };
     },
   };
 
@@ -194,6 +211,32 @@ function unwrap(body: unknown): Json {
   const data = (body ?? {}) as Json;
   const wrapped = data['v1/transaction'];
   return typeof wrapped === 'object' && wrapped !== null ? (wrapped as Json) : data;
+}
+
+function parsePayload(body: string | Uint8Array): Json {
+  try {
+    const text = typeof body === 'string' ? body : new TextDecoder().decode(body);
+    const payload: unknown = JSON.parse(text);
+    if (typeof payload === 'object' && payload !== null && !Array.isArray(payload)) {
+      return payload as Json;
+    }
+  } catch {
+    // Reported below, without quoting the body: it holds customer data.
+  }
+  throw new InvalidRequestError('FedaPay webhook body is not a JSON object');
+}
+
+/** FedaPay does not document the webhook body: this follows the shape of its Event object. */
+function transactionId(payload: Json): string {
+  const name = payload.name ?? payload.type;
+  if (typeof name === 'string' && !name.startsWith('transaction.')) {
+    throw new InvalidRequestError('Only FedaPay transaction events are supported');
+  }
+  const id = (payload.entity as Json | undefined)?.id ?? payload.object_id;
+  if (typeof id !== 'number' && typeof id !== 'string') {
+    throw new InvalidRequestError('FedaPay webhook without a transaction id');
+  }
+  return String(id);
 }
 
 function toTransaction(data: Json): Transaction {
