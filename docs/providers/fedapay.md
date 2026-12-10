@@ -16,13 +16,14 @@ The payment request goes straight to the customer's phone, without a checkout pa
 
 XOF only.
 
-| Country       | `operator: 'mtn'` | `operator: 'moov'` |
-| ------------- | ----------------- | ------------------ |
-| Benin         | yes               | yes                |
-| Côte d'Ivoire | yes               | no                 |
-| Togo          | no                | yes                |
+| Country       | `operator: 'mtn'` | `operator: 'moov'` | `operator: 'celtiis'` |
+| ------------- | ----------------- | ------------------ | --------------------- |
+| Benin         | yes               | yes                | yes                   |
+| Côte d'Ivoire | yes               | no                 | no                    |
+| Togo          | no                | yes                | no                    |
 
-`operator` defaults to `'mtn'`, so pass `'moov'` for Moov customers.
+`operator` defaults to `'mtn'`, so pass `'moov'` for Moov customers and `'celtiis'` for Celtiis
+customers.
 
 ## Retries
 

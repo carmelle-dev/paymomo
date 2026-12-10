@@ -36,15 +36,15 @@ const tx = await momo.collect({
 
 `tx.status` is `'pending'`: the customer still has to approve on their phone.
 
-| Field         | Notes                                                              |
-| ------------- | ------------------------------------------------------------------ |
-| `amount`      | Positive integer. Decimals are refused, not rounded.               |
-| `currency`    | `XOF`, `XAF` or `EUR`, depending on the provider.                  |
-| `phone`       | International format, or a 10-digit Benin number starting with 01. |
-| `reference`   | Your own id. Sending it again does not charge twice.               |
-| `description` | Optional.                                                          |
-| `callbackUrl` | Optional. Used by MTN.                                             |
-| `operator`    | Optional, `'mtn'` (default) or `'moov'`. Used by FedaPay.          |
+| Field         | Notes                                                                  |
+| ------------- | ---------------------------------------------------------------------- |
+| `amount`      | Positive integer. Decimals are refused, not rounded.                   |
+| `currency`    | `XOF`, `XAF` or `EUR`, depending on the provider.                      |
+| `phone`       | International format, or a 10-digit Benin number starting with 01.     |
+| `reference`   | Your own id. Sending it again does not charge twice.                   |
+| `description` | Optional.                                                              |
+| `callbackUrl` | Optional. Used by MTN.                                                 |
+| `operator`    | Optional, `'mtn'` (default), `'moov'` or `'celtiis'`. Used by FedaPay. |
 
 ## Read the status
 

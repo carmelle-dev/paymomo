@@ -124,8 +124,8 @@ et, avec FedaPay, les informations de votre compte. Ne l'écrivez pas dans les l
 
 ### FedaPay
 
-- Passez `operator: 'mtn' | 'moov'` à `collect()`. La valeur par défaut est `'mtn'` : les
-  clients Moov ont besoin de `'moov'`.
+- Passez `operator: 'mtn' | 'moov' | 'celtiis'` à `collect()`. La valeur par défaut est `'mtn'` :
+  les clients Moov ont besoin de `'moov'`, les clients Celtiis de `'celtiis'`.
 - La demande de paiement arrive directement sur le téléphone, sans page de paiement.
 - Les webhooks se configurent dans le tableau de bord FedaPay, pas avec `callbackUrl`.
   Abonnez-vous aux seuls événements de transaction et passez le secret :
