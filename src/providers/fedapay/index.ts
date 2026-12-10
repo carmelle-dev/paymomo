@@ -95,7 +95,12 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
 
     async collect(input) {
       const country = getCountry(input.phone);
-      const mode = country ? MODES[country]?.[input.operator ?? 'mtn'] : undefined;
+      const mode =
+        config.env === 'sandbox'
+          ? 'momo_test'
+          : country
+            ? MODES[country]?.[input.operator ?? 'mtn']
+            : undefined;
       if (!country || !mode) {
         throw new InvalidRequestError(
           `fedapay: no ${input.operator ?? 'mtn'} payment for this phone number's country`,
@@ -116,7 +121,7 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
         }
 
         // The sandbox refuses the operator modes: it only has a test mode.
-        const sent = await call('POST', config.env === 'sandbox' ? 'momo_test' : mode, {
+        const sent = await call('POST', mode, {
           token,
           phone_number: phoneNumber,
         });

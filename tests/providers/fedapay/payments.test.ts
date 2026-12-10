@@ -120,6 +120,14 @@ describe('collect', () => {
     });
   });
 
+  it('sends momo_test whatever the country and operator in sandbox', async () => {
+    const calls = mockCollect();
+
+    await client.collect({ ...input, phone: '+2250700000000', operator: 'moov' });
+
+    expect(calls.map((call) => call.path)).toEqual(['create', 'token', 'send:momo_test']);
+  });
+
   it.each([
     ['mtn', '+2290197000000', 'send:mtn_open'],
     ['moov', '+2290197000000', 'send:moov'],
@@ -155,6 +163,9 @@ describe('collect', () => {
     ['a country FedaPay does not serve here', { phone: '+221771234567' }],
   ])('rejects %s without calling FedaPay', async (_label, change) => {
     const calls = mockCollect();
+    const client = createClient({
+      provider: fedapay({ secretKey: 'sk_live_secret', env: 'production' }),
+    });
 
     await expect(client.collect({ ...input, ...change })).rejects.toBeInstanceOf(
       InvalidRequestError,
