@@ -1,4 +1,4 @@
-import { AuthenticationError, ProviderUnavailableError } from './errors';
+import { AuthenticationError, InvalidRequestError, ProviderUnavailableError } from './errors';
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -27,6 +27,7 @@ export interface HttpResponse {
  */
 export async function httpRequest(request: HttpRequest): Promise<HttpResponse> {
   const { method, url, json, timeoutMs = DEFAULT_TIMEOUT_MS } = request;
+  if (!URL.canParse(url)) throw new InvalidRequestError('Invalid baseUrl');
   // Only the host goes into error messages: paths and queries may carry sensitive data.
   const target = `${method} ${new URL(url).host}`;
 

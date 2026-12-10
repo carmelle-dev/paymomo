@@ -17,7 +17,7 @@ export function resolveBaseUrl(env: Environment, baseUrl?: string): string {
   if (!Object.hasOwn(BASE_URLS, env)) {
     throw new InvalidRequestError("env must be 'sandbox' or 'production'");
   }
-  return baseUrl ?? BASE_URLS[env];
+  return baseUrl || BASE_URLS[env];
 }
 
 export interface TokenSourceConfig {
@@ -31,7 +31,7 @@ export interface TokenSourceConfig {
  * Rule 8: returns a function giving a Collection access token, cached in memory until it expires.
  * Simultaneous callers share a single token request.
  */
-export function createTokenSource(config: TokenSourceConfig): () => Promise<string> {
+export function createTokenSource(config: TokenSourceConfig) {
   let cached: { token: string; expiresAt: number } | undefined;
   let pending: Promise<string> | undefined;
 
@@ -59,14 +59,20 @@ export function createTokenSource(config: TokenSourceConfig): () => Promise<stri
     return access_token;
   }
 
-  return async () => {
+  async function getToken(): Promise<string> {
     if (cached && Date.now() < cached.expiresAt) return cached.token;
     // Cleared once settled, so a failure is never cached.
     pending ??= fetchToken().finally(() => {
       pending = undefined;
     });
     return pending;
+  }
+
+  /** Forgets the cached token. */
+  const clear = () => {
+    cached = undefined;
   };
+  return Object.assign(getToken, { clear });
 }
 
 export interface SandboxCredentialsInput {
