@@ -226,7 +226,7 @@ function parsePayload(body: string | Uint8Array): Json {
   throw new InvalidRequestError('FedaPay webhook body is not a JSON object');
 }
 
-/** FedaPay does not document the webhook body: this follows the shape of its Event object. */
+/** Not documented by FedaPay. Sandbox deliveries are `{ name, object, entity, account }`. */
 function transactionId(payload: Json): string {
   const name = payload.name ?? payload.type;
   if (typeof name === 'string' && !name.startsWith('transaction.')) {
