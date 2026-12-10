@@ -17,18 +17,11 @@ export interface HttpResponse {
   body: unknown;
 }
 
-/**
- * `fetch` with a timeout and typed errors. Internal: only adapters use it.
- *
- * Throws on network failure, timeout, 401, 403, 429 and 5xx. Any other status is returned,
- * because its meaning depends on the endpoint (e.g. 404, 409).
- *
- * Never retries: a failed payment request may still have reached the provider.
- */
+/** Never retries: a failed payment request may still have reached the provider. */
 export async function httpRequest(request: HttpRequest): Promise<HttpResponse> {
   const { method, url, json, timeoutMs = DEFAULT_TIMEOUT_MS } = request;
   if (!URL.canParse(url)) throw new InvalidRequestError('Invalid baseUrl');
-  // Only the host goes into error messages: paths and queries may carry sensitive data.
+  // Host only: paths and queries may carry sensitive data.
   const target = `${method} ${new URL(url).host}`;
 
   let status: number;
@@ -49,7 +42,7 @@ export async function httpRequest(request: HttpRequest): Promise<HttpResponse> {
     text = await response.text();
   } catch (error) {
     const timedOut = error instanceof Error && error.name === 'TimeoutError';
-    // The original error is not attached: fetch can quote header values (API keys) in it.
+    // No `cause`: fetch can quote API keys in its errors.
     throw new ProviderUnavailableError(
       timedOut ? `${target} timed out after ${timeoutMs} ms` : `${target} failed: network error`,
     );

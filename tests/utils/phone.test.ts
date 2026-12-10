@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { InvalidPhoneError } from '../../src';
 import { getCountry, normalizePhone } from '../../src/utils/phone';
 
-// Rule 7: E.164, with the 10-digit Benin format accepted and converted.
 describe('normalizePhone', () => {
   it.each([
     ['0197000000', '+2290197000000'],
@@ -36,7 +35,6 @@ describe('normalizePhone', () => {
     expect(() => normalizePhone(input)).toThrow(InvalidPhoneError);
   });
 
-  // Rule 8: no full phone number in errors.
   it('never puts the number in the error', () => {
     let error: unknown;
     try {

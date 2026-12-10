@@ -30,7 +30,6 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-/** Makes the status API answer, and records the ids it is asked about. */
 function mockStatus(body: object = stored, status = 200) {
   const asked: string[] = [];
   server.use(
@@ -67,7 +66,6 @@ describe('fedapay parseWebhook', () => {
     });
   });
 
-  // Rule 3: even a signed webhook is not proof of payment.
   it('ignores the status claimed by the webhook', async () => {
     mockStatus({ ...stored, status: 'pending' });
 
@@ -114,7 +112,6 @@ describe('fedapay parseWebhook', () => {
     expect(asked).toEqual(['77']);
   });
 
-  // Rule 11 and invalid signatures: nothing reaches the API.
   const body = JSON.stringify(event);
   it.each([
     ['no header', body, undefined],
@@ -167,7 +164,6 @@ describe('fedapay parseWebhook', () => {
     );
   });
 
-  // Rule 8: no secret in errors.
   it('never puts the secret in errors', async () => {
     const error = await client
       .parseWebhook({ body: '{}', headers: { 'x-fedapay-signature': `t=${now()},s=bad` } })

@@ -10,10 +10,6 @@ const FAILURE_REASONS: Record<string, FailureReason> = {
   INTERNAL_PROCESSING_ERROR: 'provider_error',
 };
 
-/**
- * Rule 10: the status is read first, the reason only matters for a failure.
- * Returns undefined for a status MTN does not document.
- */
 export function mapStatus(
   status: unknown,
   reason: unknown,
@@ -22,7 +18,7 @@ export function mapStatus(
   if (status === 'SUCCESSFUL') return { status: 'successful' };
   if (status !== 'FAILED') return undefined;
 
-  // MTN sends the reason either as a string or as { code, message }.
+  // A string or { code, message }.
   const code = typeof reason === 'object' && reason ? (reason as { code?: unknown }).code : reason;
   const failureReason =
     typeof code === 'string' && Object.hasOwn(FAILURE_REASONS, code)

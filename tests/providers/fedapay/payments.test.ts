@@ -39,7 +39,6 @@ interface Call {
   body: unknown;
 }
 
-/** Mocks the three collect steps and records every request. */
 function mockCollect(overrides: { create?: () => Response; send?: number } = {}) {
   const calls: Call[] = [];
   const record = async (request: Request, path: string) => {
@@ -180,7 +179,6 @@ describe('collect', () => {
     );
   });
 
-  // Rule 5: one merchant reference, one transaction.
   it('picks up the existing transaction when the reference was already used', async () => {
     const calls = mockCollect({ create: () => HttpResponse.json({}, { status: 422 }) });
     server.use(
@@ -286,7 +284,6 @@ describe('getStatus', () => {
   ])('reads a pending transaction (%s response)', async (_label, body) => {
     mockGet(body);
 
-    // Rule 10 equivalent: no provider id while pending, even if FedaPay already sends a key.
     await expect(client.getStatus('77')).resolves.toStrictEqual({
       id: '77',
       reference: 'CMD-1042',

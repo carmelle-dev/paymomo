@@ -4,6 +4,7 @@ import {
   TransactionNotFoundError,
 } from '../../core/errors';
 import { httpRequest } from '../../core/http';
+import { parsePayload } from '../../core/payload';
 import type {
   CollectInput,
   Environment,
@@ -41,11 +42,6 @@ const MODES: Record<string, Partial<Record<Operator, string>>> = {
 
 type Json = Record<string, unknown>;
 
-/**
- * FedaPay adapter (mobile money, without redirection).
- *
- * Pass `operator` to `collect()`: it defaults to `'mtn'`.
- */
 export function fedapay(config: FedapayConfig): PaymentProvider {
   if (!Object.hasOwn(BASE_URLS, config?.env)) {
     throw new InvalidRequestError("env must be 'sandbox' or 'production'");
@@ -65,7 +61,6 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
   }
 
   async function getStatus(id: string): Promise<Transaction> {
-    // FedaPay ids are integers. Also keeps outside ids from altering the URL.
     if (!/^\d+$/.test(id)) throw new TransactionNotFoundError();
 
     const { status, body } = await call('GET', `transactions/${id}`);
@@ -76,7 +71,6 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
     return toTransaction(unwrap(body));
   }
 
-  /** The transaction already created for this merchant reference, if any. */
   async function findByReference(reference: string): Promise<Json | undefined> {
     const { status, body } = await call(
       'GET',
@@ -103,8 +97,7 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
     const created = await createTransaction(input, phoneNumber);
     const { id } = created;
 
-    // FedaPay sets `mode` once a payment request has been accepted. Sending a second one for
-    // the same transaction could charge the customer twice.
+    // `mode` is set once a request was accepted: sending another could charge twice.
     if (created.status === 'pending' && created.raw.mode == null) {
       const tokenResponse = await call('POST', `transactions/${id}/token`);
       const { token } = (tokenResponse.body ?? {}) as Json;
@@ -117,7 +110,6 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
         throw new ProviderUnavailableError('FedaPay returned no payment token');
       }
 
-      // The sandbox refuses the operator modes: it only has a test mode.
       const sent = await call('POST', mode, {
         token,
         phone_number: phoneNumber,
@@ -150,7 +142,7 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
     },
 
     collect(input) {
-      // Simultaneous identical calls (double click) share one payment request.
+      // Double clicks share one payment request.
       const key = JSON.stringify([input.reference, input.amount, input.phone, input.operator]);
       let pending = inFlight.get(key);
       if (!pending) {
@@ -166,11 +158,9 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
       if (!config.webhookSecret) {
         throw new InvalidRequestError('fedapay: webhookSecret is required to read webhooks');
       }
-      // The signature is checked before anything in the body is read.
       verifySignature(request, config.webhookSecret);
 
-      const payload = parsePayload(request.body);
-      // Rule 3: even signed, a webhook is not proof of payment: read the status from the API.
+      const payload = parsePayload(request.body, 'FedaPay webhook');
       const transaction = await getStatus(transactionId(payload));
 
       return {
@@ -183,10 +173,6 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
     },
   };
 
-  /**
-   * Rule 5: FedaPay needs a unique merchant_reference. If it exists already (a retry), the
-   * existing transaction is used again, after checking it is the same payment.
-   */
   async function createTransaction(
     input: CollectInput,
     phoneNumber: { number: string; country: string },
@@ -198,7 +184,7 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
       merchant_reference: input.reference,
       ...(input.callbackUrl ? { callback_url: input.callbackUrl } : {}),
       customer: { phone_number: phoneNumber },
-      // FedaPay does not return the phone number of a transaction: keep it for getStatus().
+      // FedaPay does not give the phone number back.
       custom_metadata: { phone: input.phone },
     });
 
@@ -207,7 +193,7 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
     const id = raw?.id;
 
     if (!raw || (typeof id !== 'number' && typeof id !== 'string')) {
-      // After a success status the transaction probably exists: this is not a refusal.
+      // It was probably created, so this is not a refusal.
       if (created || raw) {
         throw new ProviderUnavailableError('FedaPay returned an unreadable transaction');
       }
@@ -223,27 +209,13 @@ export function fedapay(config: FedapayConfig): PaymentProvider {
   }
 }
 
-/** FedaPay wraps some responses, e.g. `{ "v1/transaction": { … } }`. */
 function unwrap(body: unknown): Json {
   const data = (body ?? {}) as Json;
   const wrapped = data['v1/transaction'];
   return typeof wrapped === 'object' && wrapped !== null ? (wrapped as Json) : data;
 }
 
-function parsePayload(body: string | Uint8Array): Json {
-  try {
-    const text = typeof body === 'string' ? body : new TextDecoder().decode(body);
-    const payload: unknown = JSON.parse(text);
-    if (typeof payload === 'object' && payload !== null && !Array.isArray(payload)) {
-      return payload as Json;
-    }
-  } catch {
-    // Reported below, without quoting the body: it holds customer data.
-  }
-  throw new InvalidRequestError('FedaPay webhook body is not a JSON object');
-}
-
-/** Not documented by FedaPay. Sandbox deliveries are `{ name, object, entity, account }`. */
+// Undocumented. Seen in the sandbox: { name, object, entity, account }
 function transactionId(payload: Json): string {
   const name = payload.name ?? payload.type;
   if (typeof name === 'string' && !name.startsWith('transaction.')) {
@@ -264,7 +236,6 @@ function toTransaction(data: Json): Transaction {
   if (!mapped || typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0) {
     throw new ProviderUnavailableError('FedaPay returned an unexpected transaction');
   }
-  // Without these, the transaction was not created with paymomo.
   if (
     typeof data.merchant_reference !== 'string' ||
     typeof metadata.phone !== 'string' ||

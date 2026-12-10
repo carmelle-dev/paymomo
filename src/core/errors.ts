@@ -7,10 +7,7 @@ export type ErrorCode =
   | 'provider_unavailable'
   | 'transaction_not_found';
 
-/**
- * Base class of every paymomo error.
- * Messages must never contain keys, tokens or full phone numbers.
- */
+/** Messages must never contain keys, tokens or full phone numbers. */
 export abstract class PaymomoError extends Error {
   /** Stable identifier, safe to use in application logic. */
   abstract readonly code: ErrorCode;

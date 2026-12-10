@@ -14,7 +14,6 @@ import { mtn } from 'paymomo/mtn';
 
 let client: PaymomoClient | undefined;
 
-/** The provider is chosen by configuration: the rest of the code does not change. */
 export function momo(): PaymomoClient {
   const env = process.env;
   client ??= createClient({
@@ -35,12 +34,11 @@ export function momo(): PaymomoClient {
   return client;
 }
 
-/** What is safe to send to a browser: no phone number, no raw provider payload. */
+// No phone number or raw provider data goes to the browser.
 export function publicView({ id, reference, status, failureReason }: Transaction) {
   return { id, reference, status, failureReason };
 }
 
-/** HTTP status to answer when a paymomo call throws. */
 export function httpStatus(error: unknown): number {
   if (
     error instanceof InvalidAmountError ||

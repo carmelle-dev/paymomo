@@ -6,6 +6,7 @@ import {
   TransactionNotFoundError,
 } from '../../core/errors';
 import { httpRequest } from '../../core/http';
+import { parsePayload } from '../../core/payload';
 import type { Currency, Environment, PaymentProvider, Transaction } from '../../core/types';
 import { createTokenSource, resolveBaseUrl } from './auth';
 import { mapStatus } from './mapping';
@@ -34,11 +35,7 @@ export interface MtnConfig {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * MTN MoMo Collection adapter.
- *
- * The sandbox only accepts EUR: there, XOF and XAF amounts are sent, and returned, as EUR.
- */
+/** The MTN sandbox only accepts EUR, so XOF and XAF are sent as EUR there. */
 export function mtn(config: MtnConfig): PaymentProvider {
   const baseUrl = resolveBaseUrl(config?.env, config?.baseUrl);
   const sandbox = config.env === 'sandbox';
@@ -74,14 +71,13 @@ export function mtn(config: MtnConfig): PaymentProvider {
     try {
       return await httpRequest(request);
     } catch (error) {
-      // The cached token may have been revoked: fetch a new one next time.
+      // Token revoked: get a new one next time.
       if (error instanceof AuthenticationError) getToken.clear();
       throw error;
     }
   }
 
   async function getStatus(id: string): Promise<Transaction> {
-    // Also keeps ids coming from outside (webhooks) from altering the URL.
     if (!UUID.test(id)) throw new TransactionNotFoundError();
 
     const { status, body } = await call('GET', `requesttopay/${id}`);
@@ -122,7 +118,6 @@ export function mtn(config: MtnConfig): PaymentProvider {
       });
 
       if (status === 409) {
-        // Same reference again: no second charge. Return the first request if it is identical.
         const existing = await getStatus(id);
         if (
           existing.amount !== input.amount ||
@@ -153,15 +148,13 @@ export function mtn(config: MtnConfig): PaymentProvider {
     getStatus,
 
     async parseWebhook(request) {
-      const payload = parsePayload(request.body);
+      const payload = parsePayload(request.body, 'MTN callback');
       const { externalId } = payload;
       if (typeof externalId !== 'string' || externalId === '') {
         throw new InvalidRequestError('MTN callback without externalId');
       }
 
-      // MTN callbacks carry the merchant reference only, not the MTN id: derive it again.
-      // Rule 3: MTN does not sign callbacks, so nothing in the body is trusted. The status
-      // comes from the API; a forged callback can only trigger a harmless status check.
+      // Callbacks only carry our reference, and are unsigned: ask MTN for the real status.
       const transaction = await getStatus(toReferenceId(namespace, externalId));
 
       return {
@@ -175,35 +168,18 @@ export function mtn(config: MtnConfig): PaymentProvider {
   };
 }
 
-/**
- * MTN rejects a second request with the same X-Reference-Id. Deriving it from the merchant
- * reference gives idempotence (rule 5) without storing anything (rule 6).
- */
+// Same reference, same X-Reference-Id: MTN refuses the second one. Must be a UUID v4.
 function toReferenceId(namespace: string, reference: string): string {
   const hex = createHash('sha256').update(`${namespace}\n${reference}`).digest('hex');
-  // Formatted as a version 4 UUID, the only kind MTN accepts.
   const variant = ((Number.parseInt(hex.charAt(16), 16) & 0x3) | 0x8).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
-
-function parsePayload(body: string | Uint8Array): Record<string, unknown> {
-  try {
-    const text = typeof body === 'string' ? body : new TextDecoder().decode(body);
-    const payload: unknown = JSON.parse(text);
-    if (typeof payload === 'object' && payload !== null && !Array.isArray(payload)) {
-      return payload as Record<string, unknown>;
-    }
-  } catch {
-    // Reported below, without quoting the body: it holds a phone number.
-  }
-  throw new InvalidRequestError('MTN callback body is not a JSON object');
 }
 
 function toTransaction(id: string, body: unknown): Transaction {
   const data = (body ?? {}) as Record<string, unknown>;
   const mapped = mapStatus(data.status, data.reason);
   const partyId = (data.payer as { partyId?: unknown } | undefined)?.partyId;
-  // MTN sends the amount as a string. Number() alone would turn null or '' into 0.
+  // A string. Number() alone would turn null or '' into 0.
   const amount = /^\d+(\.0+)?$/.test(String(data.amount)) ? Number(data.amount) : 0;
 
   if (

@@ -34,7 +34,6 @@ beforeEach(() =>
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-/** Makes the status API answer, and records the ids it is asked about. */
 function mockStatus(body: object, status = 200) {
   const asked: string[] = [];
   server.use(
@@ -76,7 +75,6 @@ describe('mtn parseWebhook', () => {
     });
   });
 
-  // Rule 3: a webhook is never proof of payment.
   it('ignores a status claimed by the webhook', async () => {
     mockStatus({ ...payment, status: 'PENDING' });
 
@@ -131,7 +129,6 @@ describe('mtn parseWebhook', () => {
     expect(asked).toHaveLength(0);
   });
 
-  // Rule 8: no phone number in errors.
   it('never puts the body in the error', async () => {
     const error = await client
       .parseWebhook({ body: '{"payer":"+2290197000000"', headers: {} })
@@ -141,7 +138,6 @@ describe('mtn parseWebhook', () => {
     expect(inspect(error)).not.toContain('2290197000000');
   });
 
-  // Rule 11: the raw body is mandatory.
   it('rejects a body already parsed as JSON', async () => {
     await expect(
       client.parseWebhook({ body: payment as unknown as string, headers: {} }),

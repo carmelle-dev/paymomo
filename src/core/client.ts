@@ -27,7 +27,6 @@ export interface PaymomoClient {
   parseWebhook(request: WebhookRequest): Promise<WebhookEvent>;
 }
 
-/** Validates inputs, then delegates to the provider. Stores nothing. */
 export function createClient(options: PaymomoClientOptions): PaymomoClient {
   const provider = options?.provider;
   if (!provider) throw new InvalidRequestError('createClient: a provider is required');
@@ -41,7 +40,7 @@ export function createClient(options: PaymomoClientOptions): PaymomoClient {
       if (!provider.capabilities.currencies.includes(currency)) {
         throw new InvalidAmountError(`${provider.name} does not support ${currency}`);
       }
-      // A lone surrogate (an emoji cut in half) cannot be put in a URL.
+      // Half an emoji would break URL encoding.
       if (
         typeof reference !== 'string' ||
         reference.trim() === '' ||
@@ -61,7 +60,7 @@ export function createClient(options: PaymomoClientOptions): PaymomoClient {
 
       const transaction = await provider.collect({ ...input, phone });
 
-      // Rule 2: the customer has not approved yet, whatever the provider answered.
+      // Not paid until the customer approves, whatever the provider says.
       const { failureReason, providerTransactionId, ...rest } = transaction;
       return { ...rest, status: 'pending' };
     },
@@ -77,7 +76,6 @@ export function createClient(options: PaymomoClientOptions): PaymomoClient {
       if (!isObject(request) || !isObject(request.headers)) {
         throw new InvalidRequestError('parseWebhook() needs the body and the headers');
       }
-      // Rule 11: a body already parsed as JSON cannot be verified.
       if (typeof request.body !== 'string' && !(request.body instanceof Uint8Array)) {
         throw new InvalidSignatureError('Pass the raw request body, not parsed JSON');
       }
