@@ -169,6 +169,42 @@ describe('collect', () => {
   });
 });
 
+describe('reference namespace', () => {
+  it('keeps the same ids after the API user changes', async () => {
+    mockPay();
+    const collectWith = (change: Partial<MtnConfig>) =>
+      createClient({ provider: mtn({ ...config, ...change }) }).collect(input);
+
+    const before = await collectWith({ referenceNamespace: 'shop' });
+    const after = await collectWith({ referenceNamespace: 'shop', apiUser: 'new-user' });
+    const without = await collectWith({ apiUser: 'new-user' });
+
+    expect(after.id).toBe(before.id);
+    expect(without.id).not.toBe(before.id);
+  });
+});
+
+describe('revoked token', () => {
+  it('fetches a new token after a 401', async () => {
+    let tokens = 0;
+    server.use(
+      http.post(`${baseUrl}/collection/token/`, () => {
+        tokens += 1;
+        return HttpResponse.json({ access_token: `t${tokens}`, expires_in: 3600 });
+      }),
+      http.get(`${payUrl}/:id`, ({ request }) =>
+        request.headers.get('authorization') === 'Bearer t1'
+          ? new HttpResponse(null, { status: 401 })
+          : HttpResponse.json({ ...payment, status: 'PENDING' }),
+      ),
+    );
+    const fresh = createClient({ provider: mtn(config) });
+
+    await expect(fresh.getStatus(id)).rejects.toThrow('rejected the credentials');
+    await expect(fresh.getStatus(id)).resolves.toMatchObject({ status: 'pending' });
+  });
+});
+
 describe('getStatus', () => {
   // Rule 10: no reason nor financialTransactionId while pending.
   it('reads a pending transaction', async () => {
@@ -226,6 +262,9 @@ describe('getStatus', () => {
 
   it.each([
     ['an unknown status', { ...payment, status: 'MAYBE' }],
+    ['a null amount', { ...payment, amount: null, status: 'SUCCESSFUL' }],
+    ['an empty amount', { ...payment, amount: '', status: 'SUCCESSFUL' }],
+    ['a zero amount', { ...payment, amount: '0', status: 'SUCCESSFUL' }],
     ['a decimal amount', { ...payment, amount: '10.5', status: 'SUCCESSFUL' }],
     ['no payer', { ...payment, payer: undefined, status: 'SUCCESSFUL' }],
   ])('throws on %s', async (_label, body) => {

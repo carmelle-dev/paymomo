@@ -37,6 +37,15 @@ The sandbox only accepts EUR: XOF and XAF amounts are sent, and returned, as EUR
 MTN gives you the credentials and your `targetEnvironment`, which is required. Hosts vary:
 use `baseUrl` if yours is not `https://proxy.momoapi.mtn.com`.
 
+## Changing the API user
+
+Transaction ids are derived from your `reference` and `apiUser`, which is how a retry does not
+charge twice. Before changing `apiUser`, set `referenceNamespace` to the old value:
+
+```ts
+mtn({ ...keys, apiUser: newApiUser, referenceNamespace: oldApiUser, env: 'production' });
+```
+
 ## Callbacks
 
 Pass `callbackUrl` to `collect()`, on the domain declared as `callbackHost`.
