@@ -4,7 +4,8 @@ One TypeScript API to collect Mobile Money payments, whatever the provider.
 Built for developers in West Africa, starting with Benin.
 
 > **Work in progress.** paymomo is not published yet. FedaPay payments are tested in its
-> sandbox, MTN only against a mocked API, and FedaPay webhooks are missing.
+> sandbox, MTN and webhooks only against mocked
+> APIs.
 
 ## Status
 
@@ -13,7 +14,7 @@ Built for developers in West Africa, starting with Benin.
 | Authentication     | Done     | Done    |
 | Collect a payment  | Done     | Done    |
 | Transaction status | Done     | Done    |
-| Webhooks           | Done     | Planned |
+| Webhooks           | Done     | Done    |
 
 Already in place: `createClient()`, input validation, typed errors and an HTTP layer with timeouts.
 
@@ -61,7 +62,9 @@ const momo = createClient({
 - Payments are made without leaving your site: paymomo asks FedaPay to start the mobile
   money payment directly. Supported so far: MTN and Moov in Benin, MTN in Côte d'Ivoire,
   Moov in Togo (XOF only).
-- FedaPay webhooks are set in your FedaPay dashboard, not through `callbackUrl`.
+- FedaPay webhooks are set in your FedaPay dashboard, not through `callbackUrl`. Subscribe to
+  transaction events only, and pass the endpoint secret:
+  `fedapay({ secretKey, webhookSecret, env })`.
 - **Sandbox:** the payment is simulated. `0164000001` and `0166000001` succeed, other numbers
   fail. The operator modes are not verified in production yet.
 - A `refunded` transaction is not supported yet (refunds come with v1.1).
@@ -80,8 +83,9 @@ app.all('/webhooks/momo', express.raw({ type: '*/*' }), async (req, res) => {
 });
 ```
 
-- MTN does not sign its callbacks (`event.signatureVerified` is `false`). paymomo never trusts
-  the body: it reads the status again from the MTN API.
+- paymomo never trusts the body: it reads the status again from the provider API.
+- FedaPay signs its webhooks: an invalid or older than 5 minutes signature throws
+  `InvalidSignatureError`. MTN does not sign (`event.signatureVerified` is `false`).
 - MTN sends a callback once, without retrying: also poll with `getStatus()` for pending payments.
 - The callback domain must be the one declared as `callbackHost` when the API user was created.
 - MTN may use POST or PUT, hence `app.all` above.
