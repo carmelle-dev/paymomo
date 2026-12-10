@@ -3,9 +3,8 @@
 One TypeScript API to collect Mobile Money payments, whatever the provider.
 Built for developers in West Africa, starting with Benin.
 
-> **Work in progress.** paymomo is not published yet. FedaPay payments are tested in its
-> sandbox, MTN and webhooks only against mocked
-> APIs.
+> **Work in progress.** paymomo is not published yet. FedaPay payments and webhooks are tested
+> in the FedaPay sandbox, MTN only against a mocked API.
 
 ## Status
 
@@ -89,6 +88,8 @@ app.all('/webhooks/momo', express.raw({ type: '*/*' }), async (req, res) => {
 - MTN sends a callback once, without retrying: also poll with `getStatus()` for pending payments.
 - The callback domain must be the one declared as `callbackHost` when the API user was created.
 - MTN may use POST or PUT, hence `app.all` above.
+- `event.raw` is the provider payload: it can hold customer data and, with FedaPay, your
+  account details. Do not log it.
 
 ### Sandbox credentials
 
