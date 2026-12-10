@@ -1,74 +1,103 @@
 # paymomo
 
-One TypeScript API to collect Mobile Money payments, whatever the provider.
+[![CI](https://github.com/carmelle-dev/paymomo/actions/workflows/ci.yml/badge.svg)](https://github.com/carmelle-dev/paymomo/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-brightgreen)
+
+**One TypeScript API to collect Mobile Money payments, whatever the provider.**
 Built for developers in West Africa, starting with Benin.
 
-> **Work in progress.** paymomo is not published yet. FedaPay payments and webhooks are tested
-> in the FedaPay sandbox, MTN only against a mocked API.
+English · [Français](README.fr.md)
 
-## Status
+- **Switch providers** by changing the provider line, not your code.
+- **Same statuses and errors** with MTN MoMo and FedaPay.
+- **Safe by default:** no double charge on retries, webhooks always re-checked.
+- **No runtime dependencies.** Typed, ESM and CommonJS.
 
-| Feature            | MTN MoMo | FedaPay |
-| ------------------ | -------- | ------- |
-| Authentication     | Done     | Done    |
-| Collect a payment  | Done     | Done    |
-| Transaction status | Done     | Done    |
-| Webhooks           | Done     | Done    |
+> **Work in progress.** paymomo is not published on npm yet. FedaPay payments and webhooks are
+> tested in the FedaPay sandbox, MTN only against a mocked API.
 
-Already in place: `createClient()`, input validation, typed errors and an HTTP layer with timeouts.
+## Providers
 
-## Usage (MTN MoMo)
+|                    | MTN MoMo (direct)         | FedaPay                                                |
+| ------------------ | ------------------------- | ------------------------------------------------------ |
+| Import             | `paymomo/mtn`             | `paymomo/fedapay`                                      |
+| Collect and status | ✅                        | ✅                                                     |
+| Webhooks           | ✅ unsigned               | ✅ signed                                              |
+| Operators          | MTN                       | MTN and Moov (Benin), MTN (Côte d'Ivoire), Moov (Togo) |
+| Currencies         | XOF, XAF (EUR in sandbox) | XOF                                                    |
+| Tested             | Mocked API                | Sandbox                                                |
+
+Payouts, refunds and more providers (Orange Money, Wave) are planned after v1.0.
+
+## Installation
+
+Requires Node.js 22+. Once published:
+
+```bash
+npm install paymomo
+```
+
+Until then, clone the repository and run `pnpm install && pnpm build`.
+
+## Quick start
 
 ```ts
 import { createClient } from 'paymomo';
+import { fedapay } from 'paymomo/fedapay';
+
+const momo = createClient({
+  provider: fedapay({ secretKey: process.env.FEDAPAY_SECRET_KEY!, env: 'sandbox' }),
+});
+
+// 1. Ask for the payment
+const tx = await momo.collect({
+  amount: 100,
+  currency: 'XOF',
+  phone: '0164000001', // FedaPay sandbox number that succeeds
+  reference: `ORDER-${Date.now()}`, // unique per payment: use your order number
+});
+console.log(tx.status); // 'pending': the customer approves on their phone
+
+// 2. Follow it, by polling or with a webhook
+const latest = await momo.getStatus(tx.id);
+console.log(latest.status);
+```
+
+To use MTN directly, change the provider:
+
+```ts
 import { mtn } from 'paymomo/mtn';
 
 const momo = createClient({
   provider: mtn({ subscriptionKey, apiUser, apiKey, env: 'sandbox' }),
 });
-
-const tx = await momo.collect({
-  amount: 5000,
-  currency: 'XOF',
-  phone: '+2290197000000',
-  reference: 'CMD-1042',
-});
-// tx.status === 'pending': the customer approves on their phone
-
-const latest = await momo.getStatus(tx.id);
 ```
 
-- **Sandbox currency:** the MTN sandbox only accepts EUR, so there XOF and XAF amounts are
-  sent, and returned, as EUR.
-- **Production:** also pass `targetEnvironment`, the value MTN gives you for your country.
-- **Webhooks:** see below.
-- **Retries:** calling `collect()` again with the same `reference` does not charge twice.
+## Transactions
 
-### Switching to FedaPay
+| `status`     | Meaning                      |
+| ------------ | ---------------------------- |
+| `pending`    | Waiting for the customer     |
+| `successful` | Paid                         |
+| `failed`     | Refused, see `failureReason` |
+| `cancelled`  | Cancelled or rejected        |
+| `expired`    | Not approved in time         |
 
-Change the provider line, nothing else:
+`failureReason` is one of `insufficient_funds`, `payer_rejected`, `limit_reached`,
+`invalid_phone`, `timeout`, `provider_error` or `unknown`. FedaPay documents no failure codes,
+so its failures are mostly `unknown`.
 
-```ts
-import { fedapay } from 'paymomo/fedapay';
+A transaction also has `id`, `reference`, `provider`, `amount`, `currency`, `phone`,
+`createdAt`, `providerTransactionId` (when the provider gives one) and `raw`.
 
-const momo = createClient({
-  provider: fedapay({ secretKey, env: 'sandbox' }),
-});
-```
+- `collect()` always returns `pending`.
+- Calling `collect()` again with the same `reference` does not charge twice.
+- Amounts are positive integers, never rounded.
+- Phone numbers are converted to E.164. Benin 10-digit numbers (`01…`) are accepted.
+- paymomo stores nothing: keep `tx.id` and the provider name in your database.
 
-- FedaPay needs the customer's operator: `collect()` takes `operator: 'mtn' | 'moov'`
-  (`'mtn'` by default, ignored by `mtn()`). Moov customers need `operator: 'moov'`.
-- Payments are made without leaving your site: paymomo asks FedaPay to start the mobile
-  money payment directly. Supported so far: MTN and Moov in Benin, MTN in Côte d'Ivoire,
-  Moov in Togo (XOF only).
-- FedaPay webhooks are set in your FedaPay dashboard, not through `callbackUrl`. Subscribe to
-  transaction events only, and pass the endpoint secret:
-  `fedapay({ secretKey, webhookSecret, env })`.
-- **Sandbox:** the payment is simulated. `0164000001` and `0166000001` succeed, other numbers
-  fail. The operator modes are not verified in production yet.
-- A `refunded` transaction is not supported yet (refunds come with v1.1).
-
-### Webhooks
+## Webhooks
 
 `parseWebhook()` needs the **raw** request body: parsed JSON is rejected. With Express:
 
@@ -76,41 +105,56 @@ const momo = createClient({
 app.all('/webhooks/momo', express.raw({ type: '*/*' }), async (req, res) => {
   const event = await momo.parseWebhook({ body: req.body, headers: req.headers });
   if (event.transaction.status === 'successful') {
-    // fulfil the order event.transaction.reference
+    // fulfil the order event.transaction.reference (only once)
   }
   res.sendStatus(200);
 });
 ```
 
-- paymomo never trusts the body: it reads the status again from the provider API.
-- FedaPay signs its webhooks: an invalid or older than 5 minutes signature throws
-  `InvalidSignatureError`. MTN does not sign (`event.signatureVerified` is `false`).
-- MTN sends a callback once, without retrying: also poll with `getStatus()` for pending payments.
-- The callback domain must be the one declared as `callbackHost` when the API user was created.
-- MTN may use POST or PUT, hence `app.all` above.
-- `event.raw` is the provider payload: it can hold customer data and, with FedaPay, your
-  account details. Do not log it.
+paymomo never trusts the body: it reads the status again from the provider API. A webhook may
+be delivered more than once, so make your handler idempotent.
 
-### Sandbox credentials
+`event.raw` is the provider payload: it can hold customer data and, with FedaPay, your account
+details. Do not log it.
 
-With the subscription key of the MTN **Collection** product:
+## Provider guides
 
-```ts
-import { createSandboxCredentials } from 'paymomo/mtn';
+### FedaPay
 
-const { apiUser, apiKey } = await createSandboxCredentials({
-  subscriptionKey: process.env.MTN_SUBSCRIPTION_KEY!,
-  callbackHost: 'example.com',
-});
-```
+- Pass `operator: 'mtn' | 'moov'` to `collect()`. It defaults to `'mtn'`: Moov customers need
+  `'moov'`.
+- The payment starts directly on the phone, without a checkout page.
+- Webhooks are set in the FedaPay dashboard, not through `callbackUrl`. Subscribe to
+  transaction events only, and pass the endpoint secret:
+  `fedapay({ secretKey, webhookSecret, env })`. Signatures older than 5 minutes are refused.
+- In the sandbox the payment is simulated: `0164000001` and `0166000001` succeed, other numbers
+  fail. The operator modes are not verified in production yet.
+- A `refunded` transaction is not supported yet.
 
-## Design rules
+### MTN MoMo
 
-- Amounts are positive integers, never rounded.
-- Phone numbers are converted to E.164. Benin 10-digit numbers (`01…`) are accepted.
-- `collect()` always returns `pending`.
-- No keys, tokens or full phone numbers in error messages.
-- The library stores nothing and has no runtime dependencies.
+- Create sandbox credentials with the subscription key of the **Collection** product:
+
+  ```ts
+  import { createSandboxCredentials } from 'paymomo/mtn';
+
+  const { apiUser, apiKey } = await createSandboxCredentials({
+    subscriptionKey: process.env.MTN_SUBSCRIPTION_KEY!,
+    callbackHost: 'example.com',
+  });
+  ```
+
+- The MTN sandbox only accepts EUR: XOF and XAF amounts are sent, and returned, as EUR.
+- In production, also pass `targetEnvironment`, the value MTN gives you for your country.
+  MTN hosts vary: `baseUrl` overrides the default one.
+- Pass `callbackUrl` to `collect()`. Its domain must be the `callbackHost` of your API user.
+- MTN does not sign callbacks (`event.signatureVerified` is `false`) and may use POST or PUT.
+- MTN sends a callback once, without retrying: also poll pending payments with `getStatus()`.
+
+## Examples
+
+Runnable projects with a payment route, a status route and a webhook route:
+[Express](examples/express), [Fastify](examples/fastify) and [Next.js](examples/nextjs).
 
 ## Errors
 
@@ -126,10 +170,12 @@ Every error extends `PaymomoError` and has a stable `code`.
 | `ProviderUnavailableError` | `provider_unavailable`  |
 | `TransactionNotFoundError` | `transaction_not_found` |
 
+Error messages never contain keys, tokens or full phone numbers. paymomo never retries a
+request by itself.
+
 ## Contributing
 
-Requires Node.js 22+. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[code of conduct](CODE_OF_CONDUCT.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
