@@ -5,3 +5,7 @@ coverage/
 .env
 .env.*
 !.env.example
+.next/
+next-env.d.ts
+# Les exemples installent la version locale de paymomo
+examples/*/pnpm-lock.yaml

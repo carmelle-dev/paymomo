@@ -1,0 +1,4 @@
+# Standalone project: not part of the paymomo workspace.
+allowBuilds:
+  esbuild: true
+  sharp: false
