@@ -65,7 +65,6 @@ describe('collect', () => {
     ['an unknown currency', { currency: 'USD' }, InvalidAmountError],
     ['a currency the provider does not support', { currency: 'EUR' }, InvalidAmountError],
     ['an invalid phone number', { phone: '123' }, InvalidPhoneError],
-    // Rule 5: the merchant reference protects against double charges.
     ['a blank reference', { reference: '  ' }, InvalidRequestError],
     ['a missing reference', { reference: undefined }, InvalidRequestError],
   ])('rejects %s without calling the provider', async (_label, change, ErrorClass) => {
@@ -77,7 +76,6 @@ describe('collect', () => {
     expect(provider.collect).not.toHaveBeenCalled();
   });
 
-  // Rule 2: collect() always returns pending.
   it.each(['successful', 'failed', 'cancelled', 'expired'] as const)(
     'returns pending even if the provider says %s',
     async (status) => {
@@ -91,7 +89,6 @@ describe('collect', () => {
     },
   );
 
-  // Rule 6: nothing is stored, so the provider is the one that detects duplicates.
   it('keeps no memory of previous references', async () => {
     const { client, provider } = setup();
 
@@ -118,7 +115,6 @@ describe('getStatus', () => {
   });
 });
 
-// Rule 11: the raw body is mandatory.
 describe('parseWebhook', () => {
   it.each([
     ['a string', '{}'],

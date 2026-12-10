@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { InvalidAmountError } from '../../src';
 import { assertValidAmount, assertValidCurrency } from '../../src/utils/money';
 
-// Rule 1: integer amounts, no silent rounding.
 describe('assertValidAmount', () => {
   it.each([1, 5000, Number.MAX_SAFE_INTEGER])('accepts %s', (amount) => {
     expect(() => assertValidAmount(amount)).not.toThrow();

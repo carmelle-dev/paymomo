@@ -1,11 +1,6 @@
 import type { FailureReason, Status } from '../../core/types';
 
-/**
- * Returns undefined for a status that has no meaning for a collect yet, such as `refunded`
- * (refunds come with v1.1), or that FedaPay does not document.
- *
- * FedaPay documents no failure codes (only `NO_ERROR`), so reasons are mostly `unknown`.
- */
+// `refunded` is left out until refunds exist. FedaPay documents no failure codes.
 export function mapStatus(
   status: unknown,
 ): { status: Status; failureReason?: FailureReason } | undefined {

@@ -104,7 +104,6 @@ describe('httpRequest', () => {
     expect(calls).toBe(1);
   });
 
-  // Rule 8: no key, token or phone number in errors.
   it('never leaks keys or phone numbers in errors', async () => {
     server.use(http.post(url, () => new HttpResponse('+2290197000000', { status: 500 })));
 

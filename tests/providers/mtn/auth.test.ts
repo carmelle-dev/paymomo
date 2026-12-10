@@ -20,7 +20,6 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-/** Serves token-1, token-2… and records the requests. */
 function mockTokens() {
   const requests: Request[] = [];
   server.use(
@@ -36,7 +35,6 @@ function mockTokens() {
   return requests;
 }
 
-// Rule 9: explicit environment.
 describe('resolveBaseUrl', () => {
   it('picks the URL of the environment, unless one is given', () => {
     expect(resolveBaseUrl('sandbox')).toBe(baseUrl);
@@ -49,7 +47,6 @@ describe('resolveBaseUrl', () => {
   });
 });
 
-// Rule 8: the token is cached until it expires.
 describe('createTokenSource', () => {
   it('authenticates with the API user, key and subscription key', async () => {
     const requests = mockTokens();

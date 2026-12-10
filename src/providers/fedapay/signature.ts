@@ -4,14 +4,10 @@ import type { WebhookRequest } from '../../core/types';
 
 const HEADER = 'x-fedapay-signature';
 
-/** Older (or future) signatures are refused, so a captured webhook cannot be replayed later. */
+// Limits replays
 const TOLERANCE_SECONDS = 300;
 
-/**
- * Rule 11: checks `X-FEDAPAY-SIGNATURE` against the raw body.
- * Same scheme as the official SDK: `t=<unix seconds>,s=<hex>`, where `s` is
- * HMAC-SHA256(secret, `${t}.${rawBody}`).
- */
+// Same scheme as the official FedaPay SDK.
 export function verifySignature(request: WebhookRequest, secret: string): void {
   let timestamp: string | undefined;
   const signatures: string[] = [];
@@ -33,7 +29,6 @@ export function verifySignature(request: WebhookRequest, secret: string): void {
   );
   const matches = signatures.some((signature) => {
     const received = Buffer.from(signature);
-    // Constant-time comparison, so the signature cannot be guessed from response times.
     return received.length === expected.length && timingSafeEqual(received, expected);
   });
   if (!matches) throw new InvalidSignatureError();

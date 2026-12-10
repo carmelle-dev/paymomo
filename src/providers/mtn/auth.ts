@@ -5,14 +5,13 @@ import type { Environment } from '../../core/types';
 
 const BASE_URLS: Record<Environment, string> = {
   sandbox: 'https://sandbox.momodeveloper.mtn.com',
-  // MTN production hosts have changed and can vary by country: `baseUrl` overrides this.
+  // Varies by country, see `baseUrl`.
   production: 'https://proxy.momoapi.mtn.com',
 };
 
-/** A token is renewed this long before it expires, so it cannot expire mid-request. */
+// Renew early so a token never expires mid-request.
 const EXPIRY_MARGIN_MS = 60_000;
 
-/** Rule 9: the environment is mandatory, there is no default. */
 export function resolveBaseUrl(env: Environment, baseUrl?: string): string {
   if (!Object.hasOwn(BASE_URLS, env)) {
     throw new InvalidRequestError("env must be 'sandbox' or 'production'");
@@ -27,10 +26,7 @@ export interface TokenSourceConfig {
   apiKey: string;
 }
 
-/**
- * Rule 8: returns a function giving a Collection access token, cached in memory until it expires.
- * Simultaneous callers share a single token request.
- */
+/** Cached access token. Concurrent callers share one request. */
 export function createTokenSource(config: TokenSourceConfig) {
   let cached: { token: string; expiresAt: number } | undefined;
   let pending: Promise<string> | undefined;
@@ -61,14 +57,12 @@ export function createTokenSource(config: TokenSourceConfig) {
 
   async function getToken(): Promise<string> {
     if (cached && Date.now() < cached.expiresAt) return cached.token;
-    // Cleared once settled, so a failure is never cached.
     pending ??= fetchToken().finally(() => {
       pending = undefined;
     });
     return pending;
   }
 
-  /** Forgets the cached token. */
   const clear = () => {
     cached = undefined;
   };

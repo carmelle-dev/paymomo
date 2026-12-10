@@ -1,6 +1,6 @@
 import { InvalidPhoneError } from '../core/errors';
 
-// WAEMU (UEMOA) dialing codes. Each one has three digits.
+// UEMOA dialing codes
 const COUNTRIES: Record<string, string> = {
   '221': 'SN',
   '223': 'ML',
@@ -15,13 +15,7 @@ const COUNTRIES: Record<string, string> = {
 /** Benin national numbers have 10 digits and start with 01. */
 const BENIN_LOCAL = /^01\d{8}$/;
 
-/**
- * Rule 7: returns the number in E.164, e.g. +2290197000000.
- *
- * Accepts international numbers (+… or 00…) and Benin numbers written without the `+`.
- * Spaces, dots, dashes and parentheses are ignored.
- * The number is never put in the error message (rule 8).
- */
+/** To E.164. Benin numbers may be given without +229. */
 export function normalizePhone(phone: unknown): string {
   if (typeof phone !== 'string') throw new InvalidPhoneError();
 

@@ -46,7 +46,6 @@ afterAll(() => server.close());
 
 const client = createClient({ provider: mtn(config) });
 
-/** Accepts payment requests and records them. */
 function mockPay(status = 202) {
   const requests: { headers: Headers; body: unknown }[] = [];
   server.use(
@@ -73,7 +72,6 @@ describe('configuration', () => {
     expect(() => mtn({ ...config, ...change } as MtnConfig)).toThrow(InvalidRequestError);
   });
 
-  // Rule 9: EUR is a sandbox-only currency.
   it('does not accept EUR in production', () => {
     const provider = mtn({ ...config, env: 'production', targetEnvironment: 'mtnbenin' });
 
@@ -103,7 +101,6 @@ describe('collect', () => {
       'x-reference-id': tx.id,
       'x-callback-url': 'https://example.com/hook',
     });
-    // Rule 9: the sandbox imposes EUR.
     expect(tx).toMatchObject({ status: 'pending', currency: 'EUR', amount: 5000 });
     expect(tx.createdAt).toBeDefined();
   });
@@ -128,7 +125,6 @@ describe('collect', () => {
     expect(sent).toMatchObject({ currency: 'XOF' });
   });
 
-  // Rule 5: one merchant reference, one charge.
   it('derives the same UUID v4 from the same reference', async () => {
     mockPay();
 
@@ -206,7 +202,6 @@ describe('revoked token', () => {
 });
 
 describe('getStatus', () => {
-  // Rule 10: no reason nor financialTransactionId while pending.
   it('reads a pending transaction', async () => {
     mockStatus({ ...payment, status: 'PENDING', reason: 'EXPIRED', financialTransactionId: '1' });
 
