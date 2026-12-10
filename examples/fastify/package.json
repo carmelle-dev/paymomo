@@ -1,0 +1,17 @@
+{
+  "name": "paymomo-example-fastify",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "paymomo": "file:../.."
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^6.0.3"
+  }
+}
