@@ -9,3 +9,6 @@ coverage/
 next-env.d.ts
 # Les exemples installent la version locale de paymomo
 examples/*/pnpm-lock.yaml
+# VitePress
+docs/.vitepress/dist/
+docs/.vitepress/cache/
