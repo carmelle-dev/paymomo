@@ -16,6 +16,7 @@ export type {
   Currency,
   Environment,
   FailureReason,
+  Operator,
   PaymentProvider,
   ProviderName,
   Status,

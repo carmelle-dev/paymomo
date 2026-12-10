@@ -40,6 +40,9 @@ export function createClient({ provider }: PaymomoClientOptions): PaymomoClient 
       if (typeof reference !== 'string' || reference.trim() === '') {
         throw new InvalidRequestError('A unique reference is required');
       }
+      if (input.operator !== undefined && input.operator !== 'mtn' && input.operator !== 'moov') {
+        throw new InvalidRequestError("operator must be 'mtn' or 'moov'");
+      }
       const phone = normalizePhone(input.phone);
 
       const transaction = await provider.collect({ ...input, phone });
