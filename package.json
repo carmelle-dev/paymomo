@@ -1,14 +1,86 @@
 {
   "name": "paymomo",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "version": "0.0.1",
+  "description": "One TypeScript API for Mobile Money payments (MTN MoMo, FedaPay)",
+  "keywords": [
+    "mobile-money",
+    "momo",
+    "mtn",
+    "fedapay",
+    "payments",
+    "africa",
+    "typescript",
+    "benin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/carmelle-dev/paymomo.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./mtn": {
+      "import": {
+        "types": "./dist/mtn.d.ts",
+        "default": "./dist/mtn.js"
+      },
+      "require": {
+        "types": "./dist/mtn.d.cts",
+        "default": "./dist/mtn.cjs"
+      }
+    },
+    "./fedapay": {
+      "import": {
+        "types": "./dist/fedapay.d.ts",
+        "default": "./dist/fedapay.js"
+      },
+      "require": {
+        "types": "./dist/fedapay.d.cts",
+        "default": "./dist/fedapay.cjs"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "mtn": [
+        "./dist/mtn.d.ts"
+      ],
+      "fedapay": [
+        "./dist/fedapay.d.ts"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish"
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
@@ -17,5 +89,13 @@
     }
   },
   "packageManager": "pnpm@12.26.0",
-  "type": "module"
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@changesets/cli": "^3.1.0",
+    "@types/node": "^22.20.7",
+    "msw": "^3.0.9",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
 }
