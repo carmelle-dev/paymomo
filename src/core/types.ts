@@ -5,7 +5,7 @@ export type Environment = 'sandbox' | 'production';
 export type Currency = 'XOF' | 'XAF' | 'EUR';
 
 /** Mobile Money operator of the payer. Used by providers that need it (FedaPay). */
-export type Operator = 'mtn' | 'moov';
+export type Operator = 'mtn' | 'moov' | 'celtiis';
 
 export type Status = 'pending' | 'successful' | 'failed' | 'cancelled' | 'expired';
 

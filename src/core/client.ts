@@ -49,8 +49,13 @@ export function createClient(options: PaymomoClientOptions): PaymomoClient {
       ) {
         throw new InvalidRequestError('A unique reference is required');
       }
-      if (input.operator !== undefined && input.operator !== 'mtn' && input.operator !== 'moov') {
-        throw new InvalidRequestError("operator must be 'mtn' or 'moov'");
+      if (
+        input.operator !== undefined &&
+        input.operator !== 'mtn' &&
+        input.operator !== 'moov' &&
+        input.operator !== 'celtiis'
+      ) {
+        throw new InvalidRequestError("operator must be 'mtn', 'moov' or 'celtiis'");
       }
       const phone = normalizePhone(input.phone);
 
