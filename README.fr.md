@@ -7,7 +7,7 @@
 **Une seule API TypeScript pour encaisser par Mobile Money, quel que soit le fournisseur.**
 Pour les développeurs d'Afrique de l'Ouest, à commencer par le Bénin.
 
-[English](README.md) · Français
+[English](README.md) · Français · [Documentation (en anglais)](https://carmelle-dev.github.io/paymomo/)
 
 - **Changez de fournisseur** en modifiant la ligne du fournisseur, pas votre code.
 - **Mêmes statuts et mêmes erreurs** avec MTN MoMo et FedaPay.

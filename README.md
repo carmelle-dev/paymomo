@@ -7,7 +7,7 @@
 **One TypeScript API to collect Mobile Money payments, whatever the provider.**
 Built for developers in West Africa, starting with Benin.
 
-English · [Français](README.fr.md)
+English · [Français](README.fr.md) · [Documentation](https://carmelle-dev.github.io/paymomo/)
 
 - **Switch providers** by changing the provider line, not your code.
 - **Same statuses and errors** with MTN MoMo and FedaPay.
