@@ -2,9 +2,6 @@
 
 You need Node.js 22 or later.
 
-paymomo is not on npm yet. Until it is, clone the repository and run
-`pnpm install && pnpm build`. Once published:
-
 ```bash
 npm install paymomo
 ```

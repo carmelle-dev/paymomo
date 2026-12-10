@@ -1,5 +1,6 @@
 # paymomo
 
+[![npm](https://img.shields.io/npm/v/paymomo)](https://www.npmjs.com/package/paymomo)
 [![CI](https://github.com/carmelle-dev/paymomo/actions/workflows/ci.yml/badge.svg)](https://github.com/carmelle-dev/paymomo/actions/workflows/ci.yml)
 [![Licence : MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-brightgreen)
@@ -14,8 +15,9 @@ Pour les développeurs d'Afrique de l'Ouest, à commencer par le Bénin.
 - **Sûr par défaut :** pas de double débit en cas de relance, webhooks toujours revérifiés.
 - **Aucune dépendance à l'exécution.** Typé, en ESM et CommonJS.
 
-> **Projet en cours.** paymomo n'est pas encore publié sur npm. Les paiements et webhooks
-> FedaPay sont testés dans la sandbox FedaPay, MTN uniquement sur une API simulée.
+> **Première version (0.x).** L'API peut encore changer. Les paiements et webhooks FedaPay sont
+> testés dans la sandbox FedaPay, MTN uniquement sur une API simulée. Faites un petit paiement
+> réel avant la mise en production.
 
 ## Fournisseurs
 
@@ -33,13 +35,11 @@ prévus après la version 1.0.
 
 ## Installation
 
-Node.js 22+ est requis. Après la publication :
+Node.js 22+ est requis.
 
 ```bash
 npm install paymomo
 ```
-
-D'ici là, clonez le dépôt puis lancez `pnpm install && pnpm build`.
 
 ## Démarrage rapide
 

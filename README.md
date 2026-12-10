@@ -1,5 +1,6 @@
 # paymomo
 
+[![npm](https://img.shields.io/npm/v/paymomo)](https://www.npmjs.com/package/paymomo)
 [![CI](https://github.com/carmelle-dev/paymomo/actions/workflows/ci.yml/badge.svg)](https://github.com/carmelle-dev/paymomo/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22-brightgreen)
@@ -14,8 +15,9 @@ English · [Français](README.fr.md) · [Documentation](https://carmelle-dev.git
 - **Safe by default:** no double charge on retries, webhooks always re-checked.
 - **No runtime dependencies.** Typed, ESM and CommonJS.
 
-> **Work in progress.** paymomo is not published on npm yet. FedaPay payments and webhooks are
-> tested in the FedaPay sandbox, MTN only against a mocked API.
+> **Early release (0.x).** The API may still change. FedaPay payments and webhooks are tested
+> in the FedaPay sandbox, MTN only against a mocked API. Try a small real payment before going
+> live.
 
 ## Providers
 
@@ -32,13 +34,11 @@ Payouts, refunds and more providers (Orange Money, Wave) are planned after v1.0.
 
 ## Installation
 
-Requires Node.js 22+. Once published:
+Requires Node.js 22+.
 
 ```bash
 npm install paymomo
 ```
-
-Until then, clone the repository and run `pnpm install && pnpm build`.
 
 ## Quick start
 
