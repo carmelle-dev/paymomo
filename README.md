@@ -21,14 +21,14 @@ English · [Français](README.fr.md) · [Documentation](https://carmelle-dev.git
 
 ## Providers
 
-|                    | MTN MoMo (direct)         | FedaPay                                                |
-| ------------------ | ------------------------- | ------------------------------------------------------ |
-| Import             | `paymomo/mtn`             | `paymomo/fedapay`                                      |
-| Collect and status | ✅                        | ✅                                                     |
-| Webhooks           | ✅ unsigned               | ✅ signed                                              |
-| Operators          | MTN                       | MTN and Moov (Benin), MTN (Côte d'Ivoire), Moov (Togo) |
-| Currencies         | XOF, XAF (EUR in sandbox) | XOF                                                    |
-| Tested             | Mocked API                | Sandbox                                                |
+|                    | MTN MoMo (direct)         | FedaPay                                                         |
+| ------------------ | ------------------------- | --------------------------------------------------------------- |
+| Import             | `paymomo/mtn`             | `paymomo/fedapay`                                               |
+| Collect and status | ✅                        | ✅                                                              |
+| Webhooks           | ✅ unsigned               | ✅ signed                                                       |
+| Operators          | MTN                       | MTN, Moov and Celtiis (Benin), MTN (Côte d'Ivoire), Moov (Togo) |
+| Currencies         | XOF, XAF (EUR in sandbox) | XOF                                                             |
+| Tested             | Mocked API                | Sandbox                                                         |
 
 Payouts, refunds and more providers (Orange Money, Wave) are planned after v1.0.
 

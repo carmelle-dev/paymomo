@@ -21,14 +21,14 @@ Pour les développeurs d'Afrique de l'Ouest, à commencer par le Bénin.
 
 ## Fournisseurs
 
-|                    | MTN MoMo (direct)         | FedaPay                                               |
-| ------------------ | ------------------------- | ----------------------------------------------------- |
-| Import             | `paymomo/mtn`             | `paymomo/fedapay`                                     |
-| Paiement et statut | ✅                        | ✅                                                    |
-| Webhooks           | ✅ non signés             | ✅ signés                                             |
-| Opérateurs         | MTN                       | MTN et Moov (Bénin), MTN (Côte d'Ivoire), Moov (Togo) |
-| Devises            | XOF, XAF (EUR en sandbox) | XOF                                                   |
-| Testé sur          | API simulée               | Sandbox                                               |
+|                    | MTN MoMo (direct)         | FedaPay                                                        |
+| ------------------ | ------------------------- | -------------------------------------------------------------- |
+| Import             | `paymomo/mtn`             | `paymomo/fedapay`                                              |
+| Paiement et statut | ✅                        | ✅                                                             |
+| Webhooks           | ✅ non signés             | ✅ signés                                                      |
+| Opérateurs         | MTN                       | MTN, Moov et Celtiis (Bénin), MTN (Côte d'Ivoire), Moov (Togo) |
+| Devises            | XOF, XAF (EUR en sandbox) | XOF                                                            |
+| Testé sur          | API simulée               | Sandbox                                                        |
 
 Les décaissements, les remboursements et d'autres fournisseurs (Orange Money, Wave) sont
 prévus après la version 1.0.
